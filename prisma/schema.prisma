@@ -1,7 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Car Rental System
+// DB ใช้ snake_case, โค้ดใช้ camelCase (map ด้วย @map / @@map)
+// เงินเก็บเป็น integer หน่วยย่อย (สตางค์/cent) · เวลาเก็บเป็น timestamptz (UTC)
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +9,199 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────── Enums ─────────────
+
+enum UserRole {
+  customer
+  admin
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  active
+  inactive // ระงับ: login / refresh / ใช้ token เดิมไม่ได้ · เก็บประวัติการจองไว้ครบ
+
+  @@map("user_status")
+}
+
+enum CarStatus {
+  available
+  inactive
+
+  @@map("car_status")
+}
+
+enum BookingStatus {
+  pending
+  approved
+  rejected
+  cancelled
+
+  @@map("booking_status")
+}
+
+enum Transmission {
+  auto
+  manual
+
+  @@map("transmission")
+}
+
+enum FuelType {
+  petrol
+  diesel
+  hybrid
+  ev
+
+  @@map("fuel_type")
+}
+
+// ───────────── Tables ─────────────
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique // แปลงเป็นตัวพิมพ์เล็กก่อนบันทึก
+  passwordHash String     @map("password_hash") // bcrypt
+  fullName     String     @map("full_name")
+  phone        String?
+  role         UserRole   @default(customer)
+  status       UserStatus @default(active)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  lastLoginAt  DateTime?  @map("last_login_at") @db.Timestamptz // ใส่รหัสผ่านสำเร็จครั้งล่าสุด (ไม่นับ refresh) · null = ยังไม่เคย login หลังเพิ่มคอลัมน์
+
+  bookings          Booking[] @relation("BookingCustomer")
+  approvedBookings  Booking[] @relation("BookingApprover")
+  cancelledBookings Booking[] @relation("BookingCanceller")
+
+  @@map("users")
+}
+
+model Country {
+  id   Int    @id @default(autoincrement())
+  code String @unique @db.Char(2) // ISO 3166-1 alpha-2 เช่น TH
+
+  cars     CarCountry[]
+  bookings Booking[]
+
+  @@map("countries")
+}
+
+model Car {
+  id            String       @id @default(uuid()) @db.Uuid
+  brand         String
+  model         String
+  year          Int
+  seats         Int
+  transmission  Transmission
+  fuelType      FuelType     @map("fuel_type")
+  hourlyRate    Int          @map("hourly_rate") // หน่วยย่อย
+  dailyRate     Int          @map("daily_rate") // หน่วยย่อย
+  currency      String       @db.Char(3) // ISO 4217
+  timezone      String // IANA เช่น Asia/Bangkok
+  status        CarStatus    @default(available)
+  descriptionTh String?      @map("description_th")
+  descriptionEn String?      @map("description_en")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  options   CarOption[]
+  images    CarImage[]
+  countries CarCountry[]
+  bookings  Booking[]
+
+  @@index([status])
+  @@map("cars")
+}
+
+model CarOption {
+  id      String @id @default(uuid()) @db.Uuid
+  carId   String @map("car_id") @db.Uuid
+  labelTh String @map("label_th")
+  labelEn String @map("label_en")
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@map("car_options")
+}
+
+model CarImage {
+  id        String  @id @default(uuid()) @db.Uuid
+  carId     String  @map("car_id") @db.Uuid
+  path      String // เช่น /uploads/cars/xxx.jpg
+  isCover   Boolean @default(false) @map("is_cover")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@map("car_images")
+}
+
+model CarCountry {
+  carId     String @map("car_id") @db.Uuid
+  countryId Int    @map("country_id")
+
+  car     Car     @relation(fields: [carId], references: [id], onDelete: Cascade)
+  country Country @relation(fields: [countryId], references: [id])
+
+  @@id([carId, countryId])
+  @@index([countryId])
+  @@map("car_countries")
+}
+
+model Booking {
+  id                   String        @id @default(uuid()) @db.Uuid
+  code                 String        @unique // เช่น BK-2026-0001
+  userId               String        @map("user_id") @db.Uuid
+  carId                String        @map("car_id") @db.Uuid
+  destinationCountryId Int           @map("destination_country_id")
+  pickupAt             DateTime      @map("pickup_at") @db.Timestamptz
+  returnAt             DateTime      @map("return_at") @db.Timestamptz // ต้องมากกว่า pickup_at (CHECK ใน migration)
+  timezone             String // snapshot timezone ของรถตอนจอง
+  status               BookingStatus @default(pending)
+
+  // snapshot ราคาตอนจอง — admin แก้เรทรถทีหลัง ราคาการจองเก่าไม่เปลี่ยน
+  hourlyRate  Int    @map("hourly_rate")
+  dailyRate   Int    @map("daily_rate")
+  currency    String @db.Char(3)
+  days        Int
+  hours       Int
+  totalAmount Int    @map("total_amount") // หน่วยย่อย
+
+  customerNote String? @map("customer_note")
+  rejectReason String? @map("reject_reason")
+
+  approvedById String?   @map("approved_by") @db.Uuid
+  approvedAt   DateTime? @map("approved_at") @db.Timestamptz
+
+  cancelledById String?   @map("cancelled_by") @db.Uuid
+  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz
+  cancelReason  String?   @map("cancel_reason")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user               User    @relation("BookingCustomer", fields: [userId], references: [id])
+  car                Car     @relation(fields: [carId], references: [id])
+  destinationCountry Country @relation(fields: [destinationCountryId], references: [id])
+  approvedBy         User?   @relation("BookingApprover", fields: [approvedById], references: [id])
+  cancelledBy        User?   @relation("BookingCanceller", fields: [cancelledById], references: [id])
+
+  // กันจองซ้ำ (EXCLUDE bookings_no_overlap) อยู่ใน migration booking_no_overlap
+  @@index([status])
+  @@index([carId, pickupAt, returnAt])
+  @@map("bookings")
+}
+
+// ตัวนับเลขรหัสการจองแยกตามปี → BK-2026-000001
+// เพิ่มเลขด้วย INSERT ... ON CONFLICT DO UPDATE ... RETURNING ใน transaction เดียวกับการสร้าง booking
+// (แถวถูก lock จนจบ transaction → สองคำขอพร้อมกันไม่ได้เลขซ้ำ และถ้าจองไม่สำเร็จเลขก็ไม่ถูกใช้)
+model BookingCounter {
+  year      Int @id
+  lastValue Int @default(0) @map("last_value")
+
+  @@map("booking_counters")
 }
