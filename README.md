@@ -1,126 +1,194 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Car Rental API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend ของระบบเช่ารถยนต์ ให้บริการ REST API สำหรับดูรถ คำนวณราคา จองรถ และงานหลังบ้านของแอดมิน (อนุมัติการจอง จัดการสมาชิก และดูรายงาน)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+หน้าเว็บ (Next.js) อยู่ใน repo `car_rental_web`
 
-## Description
+## Tech stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| ส่วน | ที่ใช้ |
+| --- | --- |
+| Framework | NestJS 12 (TypeScript, ESM) |
+| Database | PostgreSQL 16 (รันผ่าน Docker Compose) |
+| ORM | Prisma 7 + `@prisma/adapter-pg` |
+| Auth | `@nestjs/authentication` (JWT access token) + `@nestjs/authorization` (policy) |
+| Validation | `class-validator` + `class-transformer` ผ่าน `ValidationPipe` |
+| API docs | Swagger (`@nestjs/swagger`) |
+| Test / Lint | Vitest, oxlint |
 
-## Project setup
+## เริ่มต้นใช้งาน
+
+ต้องมี Node.js 22 ขึ้นไป และ Docker
 
 ```bash
-$ npm install
+# 1. ติดตั้ง dependencies
+npm install
+
+# 2. สร้างไฟล์ .env แล้วกรอกค่า (ดูหัวข้อ Environment variables)
+cp .env.example .env
+
+# 3. เปิด PostgreSQL (port 5434 บนเครื่อง)
+docker compose up -d
+
+# 4. สร้างตารางและ Prisma Client
+npx prisma migrate deploy
+npx prisma generate
+
+# 5. ใส่ข้อมูลตัวอย่าง: ประเทศ 4 ประเทศ, รถ 2 คัน, บัญชี admin
+npx prisma db seed
+
+# 6. รัน API (watch mode)
+npm run start:dev
 ```
 
-## Compile and run the project
+API จะรันที่ `http://localhost:3001` และเปิดเอกสาร Swagger ได้ที่ `http://localhost:3001/docs`
 
-```bash
-# development
-$ npm run start
+ตั้งค่า Prisma อยู่ในไฟล์ `prisma7.config.ts` (ตำแหน่ง schema, migrations และคำสั่ง seed)
 
-# watch mode
-$ npm run start:dev
+## Environment variables
 
-# production mode
-$ npm run start:prod
+| ตัวแปร | คำอธิบาย |
+| --- | --- |
+| `PORT` | port ของ API (ใน `.env.example` ตั้งไว้ 3001 ซึ่งตรงกับค่าที่หน้าเว็บใช้) |
+| `CORS_ORIGIN` | origin ที่อนุญาตให้เรียก API ใส่หลายค่าได้โดยคั่นด้วย `,` ถ้าไม่ใส่จะอนุญาตทุก origin |
+| `DATABASE_URL` | connection string ของ PostgreSQL (ค่าใน `.env.example` ตรงกับ `docker-compose.yml`) |
+| `JWT_ACCESS_SECRET` | secret สำหรับเซ็น access token |
+| `JWT_REFRESH_SECRET` | secret สำหรับเซ็น refresh token ต้องไม่ซ้ำกับ access |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | บัญชี admin ที่ seed จะสร้างให้ (รหัสผ่านอย่างน้อย 8 ตัวอักษร) |
+
+สร้าง secret ได้ด้วย `openssl rand -base64 32` โดยต้องยาวอย่างน้อย 32 bytes
+
+## Scripts
+
+| คำสั่ง | ใช้ทำอะไร |
+| --- | --- |
+| `npm run start:dev` | รันแบบ watch |
+| `npm run build` / `npm run start:prod` | build แล้วรันจาก `dist` |
+| `npm test` | unit test (Vitest) |
+| `npm run lint` | ตรวจโค้ดด้วย oxlint |
+
+## API
+
+ทุกเส้นต้องส่ง `Authorization: Bearer <accessToken>` ยกเว้นเส้นที่ระบุว่า Public รายละเอียด request และ response ทั้งหมดอยู่ใน Swagger (`/docs`)
+
+| Method | Path | สิทธิ์ | คำอธิบาย |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | Public | สมัครสมาชิก ได้ token กลับมาเลย |
+| POST | `/auth/login` | Public | เข้าสู่ระบบ ได้ access token และ refresh token |
+| POST | `/auth/refresh` | Public | แลก refresh token เป็น token คู่ใหม่ |
+| GET | `/auth/me` | ผู้ใช้ที่ login | ข้อมูลผู้ใช้ปัจจุบัน |
+| GET | `/cars` | Public | รายการรถ ค้นหา กรอง (ประเทศ ราคา ที่นั่ง เกียร์) เรียง และแบ่งหน้า |
+| GET | `/cars/:id` | Public | รายละเอียดรถ พร้อม option รูป และประเทศที่ขับไปได้ |
+| GET | `/countries` | Public | รายการประเทศ สำหรับตัวกรอง |
+| POST | `/bookings/quote` | Public | คำนวณราคาโดยไม่บันทึก |
+| POST | `/bookings` | ผู้ใช้ที่ login | จองรถ ได้สถานะ `pending` |
+| POST | `/bookings/with-registration` | Public | สมัครสมาชิกและจองในคำขอเดียว |
+| GET | `/me/bookings` | ผู้ใช้ที่ login | การจองของฉัน (แบ่งหน้า) |
+| GET | `/me/bookings/:id` | ผู้ใช้ที่ login | รายละเอียดการจองของฉัน |
+| PATCH | `/me/bookings/:id/cancel` | ผู้ใช้ที่ login | ยกเลิกการจองของฉัน (`pending` → `cancelled`) ใส่เหตุผลได้ |
+| GET | `/admin/bookings` | admin | รายการการจอง ค้นหา กรองตามสถานะ ประเทศ รถ ช่วงวันที่ และแบ่งหน้า |
+| GET | `/admin/bookings/:id` | admin | รายละเอียดการจองพร้อมข้อมูลผู้จอง |
+| POST | `/admin/bookings/:id/approve` | admin | อนุมัติ (`pending` → `approved`) |
+| POST | `/admin/bookings/:id/reject` | admin | ปฏิเสธพร้อมเหตุผล (`pending` → `rejected`) |
+| GET | `/admin/members` | admin | รายการสมาชิก ค้นหา กรองตาม role และสถานะ และแบ่งหน้า |
+| GET | `/admin/members/:id` | admin | รายละเอียดสมาชิกพร้อมประวัติการจอง |
+| POST | `/admin/members` | admin | สร้างบัญชีแอดมินใหม่ |
+| PATCH | `/admin/members/:id/status` | admin | ระงับหรือเปิดใช้งานสมาชิก (`active` / `inactive`) |
+| GET | `/admin/reports/summary` | admin | รายงานสรุปการจองและรายได้ตามช่วงวันที่ |
+
+รูปรถเปิดดูได้ที่ `/uploads/...` โดยไม่ต้อง login
+
+## โครงสร้างโปรเจกต์
+
+```
+src/
+  auth/        สมัคร, login, refresh token, AdminPolicy
+  users/       จัดการข้อมูลผู้ใช้
+  cars/        รายการและรายละเอียดรถ
+  countries/   รายการประเทศ
+  pricing/     กฎคำนวณราคา (ไม่ยุ่งกับ DB)
+  bookings/    จองรถ, การจองของฉัน, การจัดการของ admin
+  members/     จัดการสมาชิกของ admin (ดู, สร้างแอดมิน, ระงับ)
+  reports/     รายงานสรุปของ admin
+  prisma/      PrismaService
+prisma/
+  schema.prisma, migrations/, seed.ts
+uploads/cars/  ไฟล์รูปรถ
 ```
 
-## Run tests
+แต่ละ module แบ่งเป็น controller (รับ request) → service (business logic และ query) → DTO (รูปแบบและกฎของข้อมูลเข้าออก)
 
-```bash
-# unit tests
-$ npm run test
+## การออกแบบที่สำคัญ
 
-# e2e tests
-$ npm run test:e2e
+### Authentication และสิทธิ์
+- ตั้ง guard ไว้ทั้งแอป เส้นที่ไม่ได้ใส่ `@Public()` ต้องมี access token เสมอ (deny by default)
+- เส้นที่ไม่ได้ระบุสิทธิ์ด้วย `@Can(...)` หรือ `@Can.Anyone()` จะถูกปฏิเสธทั้งหมด
+- โหลด role จาก database ทุก request ถ้าเปลี่ยน role หรือลบผู้ใช้ จะมีผลทันที
+- ไม่มี token หรือ token ผิดจะได้ `401` ส่วน login แล้วแต่ไม่ใช่ admin จะได้ `403`
+- access token อายุ 15 นาที refresh token อายุ 7 วัน
+- รหัสผ่านเก็บเป็น hash ตอน login ผิด ระบบตอบข้อความเดียวกันไม่ว่า email จะมีอยู่หรือไม่
 
-# test coverage
-$ npm run test:cov
-```
+### ระงับสมาชิกแทนการลบ
+- ตาราง `users` มีคอลัมน์ `status` (`active` / `inactive`) แอดมินระงับสมาชิกได้ แต่ไม่ลบข้อมูลจริง
+- เหตุผลคือการจองอ้างถึงผู้ใช้ (foreign key แบบ `RESTRICT`) ถ้าลบจริง database จะไม่ยอม หรือต้องลบประวัติการจองทิ้ง การระงับเก็บประวัติไว้ครบ และเปิดใช้งานกลับได้
+- คนที่ถูกระงับ login ไม่ได้ (`403` ตอบหลังรหัสผ่านถูกเท่านั้น คนที่ไม่รู้รหัสจึงไม่รู้ว่าบัญชีถูกระงับ) และขอ token ใหม่ผ่าน refresh ไม่ได้
+- token ที่ถืออยู่ใช้ไม่ได้ทันที (`401`) เพราะทุก request โหลดผู้ใช้จาก database และรับเฉพาะคนที่ `active`
+- การจองที่มีอยู่ไม่ถูกเปลี่ยน แอดมินยังอนุมัติหรือปฏิเสธต่อได้
+- แอดมินเปลี่ยนสถานะของตัวเองไม่ได้ จึงไม่มีทางระงับตัวเองจนเข้าหลังบ้านไม่ได้ ถ้าแอดมินทุกคนถูกระงับ รัน `npx prisma db seed` จะเปิดใช้งานบัญชี `ADMIN_EMAIL` กลับมา
+- แอดมินใหม่สร้างผ่าน `POST /admin/members` ใช้กฎและการ hash รหัสผ่านเดียวกับการสมัครสมาชิก
 
-## Deployment
+### เวลา login ล่าสุด
+- คอลัมน์ `users.last_login_at` แสดงใน `/admin/members` เป็น `lastLoginAt`
+- อัปเดตเมื่อ login ด้วยรหัสผ่านสำเร็จ และตอนสมัคร (ระบบ login ให้ทันที) ไม่นับ refresh token ค่านี้จึงเป็นเวลาที่ใส่รหัสผ่านครั้งล่าสุดจริง ๆ
+- เป็น `null` ถ้ายังไม่เคย login หลังเพิ่มคอลัมน์นี้ หรือเป็นบัญชีที่แอดมินสร้างให้แล้วเจ้าของยังไม่เคยเข้า
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Validation
+`ValidationPipe({ whitelist: true, transform: true })` ทำงานกับทุก request:
+- แปลงชนิดข้อมูลตาม DTO เช่น `page` จาก query string เป็น number
+- ตัด field ที่ไม่มีใน DTO ทิ้ง เช่น ส่ง `role` มาตอนสมัครจะไม่มีผล
+- ข้อมูลผิดกฎได้ `400`
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### กันการจองซ้อน
+- database มี `EXCLUDE` constraint (`bookings_no_overlap`) กันไม่ให้รถคันเดียวกันมีการจองสถานะ `pending` หรือ `approved` ที่ช่วงเวลาทับกัน
+- กันได้แม้มีสองคำขอเข้ามาพร้อมกัน ถ้าชนจะได้ `409`
+- ช่วงเวลาที่ต่อกันพอดี (คืน 10:00 แล้วอีกคนรับ 10:00) ไม่นับว่าชน
+- `CHECK` constraint บังคับว่าเวลาคืนต้องหลังเวลารับ
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+### อนุมัติพร้อมกัน
+การอนุมัติและปฏิเสธใช้ `updateMany` ที่มีเงื่อนไข `status = pending` อยู่ในคำสั่งเดียว ถ้าแอดมินสองคนกดพร้อมกัน จะสำเร็จได้แค่คนเดียว อีกคนได้ `409`
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### ลูกค้ายกเลิกการจอง
+- ยกเลิกได้เฉพาะการจองของตัวเองที่ยัง `pending` ใช้ `updateMany` ที่มีเงื่อนไข `userId` และ `status = pending` ในคำสั่งเดียว เหมือนการอนุมัติ
+- ถ้าลูกค้ากดยกเลิกพร้อมกับที่แอดมินกดอนุมัติ จะสำเร็จแค่ฝั่งเดียว อีกฝั่งได้ `409`
+- การจองของคนอื่นตอบ `404` เหมือนไม่มีอยู่
+- บันทึกผู้ยกเลิก เวลา และเหตุผล (`cancelled_by`, `cancelled_at`, `cancel_reason`)
+- การจองที่ `cancelled` ไม่ถือรถแล้ว ช่วงเวลานั้นจึงว่างให้คนอื่นจองได้ทันที
 
-## Observability
+### สมัครพร้อมจอง
+`/bookings/with-registration` สร้างบัญชีและการจองใน transaction เดียวกัน ถ้าการจองไม่สำเร็จ บัญชีจะไม่ถูกสร้าง
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+### รหัสการจอง
+รหัสมีรูปแบบ `BK-2026-000001` นับแยกตามปีด้วยตาราง `booking_counters` ใช้ `INSERT ... ON CONFLICT DO UPDATE` ใน transaction เดียวกับการสร้างการจอง จึงไม่ได้เลขซ้ำแม้จองพร้อมกัน
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+### เงินและเวลา
+- เงินเก็บเป็นจำนวนเต็มหน่วยย่อย (สตางค์) เช่น `150000` = 1,500.00 บาท เพื่อเลี่ยงปัญหาทศนิยมของ float
+- เวลาเก็บเป็น `timestamptz` (UTC) ส่วน request ต้องส่งเวลาแบบ ISO 8601 ที่มี offset
+- ตอนจอง ระบบบันทึกเรทราคาลงในการจองไว้ (snapshot) ถ้าแก้เรทรถทีหลัง ราคาของการจองเก่าจะไม่เปลี่ยน
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+### กฎคำนวณราคา
+server เป็นคนคำนวณราคาเสมอ ใช้ `PricingService` ตัวเดียวกันทั้งตอน quote และตอนจองจริง และคิดตามเวลาท้องถิ่นของรถ
 
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+1. นับจำนวนวันเต็มทีละ 24 ชั่วโมงจากเวลารับรถ
+2. ถ้าเศษที่เหลือเกิน 8 ชั่วโมง หรือเวลาคืนเลย 14:00 จะคิดเป็น 1 วัน ไม่อย่างนั้นคิดรายชั่วโมง โดยปัดเศษนาทีขึ้น
+3. ถ้าค่ารายชั่วโมงของเศษแพงกว่าราคา 1 วัน จะคิดเป็น 1 วันแทน
+4. เช่าขั้นต่ำ 1 ชั่วโมง และเลือกเวลาได้ทีละ 30 นาที
 
-```bash
-$ npx @nestjs/observe link
-```
+## ข้อจำกัดและสิ่งที่จะทำต่อ
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- **refresh token**: ยังเพิกถอนไม่ได้ เพราะไม่ได้เก็บไว้ใน database ถ้าทำต่อจะเก็บ hash ของ token และหมุน token ใหม่ทุกครั้งที่ refresh (rotation)
+- **จัดการรถ**: ยังไม่มี API เพิ่ม แก้ไข หรือปิดรถ (ตอนนี้เพิ่มรถผ่าน seed)
+- **การยกเลิกการจอง**: ลูกค้ายกเลิกได้เฉพาะตอนรออนุมัติ ยังไม่รองรับการยกเลิกหลังอนุมัติ (ต้องกำหนดนโยบายเรื่องค่าปรับก่อน) และแอดมินยังยกเลิกแทนลูกค้าไม่ได้
+- **การเก็บรูป**: ตอนนี้เก็บในโฟลเดอร์ `uploads/` บนเครื่อง ถ้าขึ้น production จะย้ายไป object storage เช่น S3 หรือ Cloudflare R2
+- **สกุลเงิน**: ข้อมูลตอนนี้เป็น THB ทั้งหมด schema มีคอลัมน์ `currency` เผื่อไว้
+- **ความปลอดภัยเพิ่มเติม**: ยังไม่มี rate limiting และ security headers (helmet) และหน้า Swagger เปิดอยู่ตลอด ถ้าขึ้น production ควรปิดหรือจำกัดสิทธิ์
+- **รูปตัวอย่าง**: รูปรถใน `uploads/cars/` เป็นภาพตัวอย่างสำหรับ dev
