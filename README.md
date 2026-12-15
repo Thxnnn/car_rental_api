@@ -41,7 +41,7 @@ npx prisma db seed
 npm run start:dev
 ```
 
-API จะรันที่ `http://localhost:3001` และเปิดเอกสาร Swagger ได้ที่ `http://localhost:3001/docs`
+API จะรันที่ `http://localhost:3001` และเปิดเอกสาร Swagger ได้ที่ `http://localhost:3001/docs` (OpenAPI JSON อยู่ที่ `/docs-json`)
 
 ตั้งค่า Prisma อยู่ในไฟล์ `prisma7.config.ts` (ตำแหน่ง schema, migrations และคำสั่ง seed)
 
@@ -49,7 +49,7 @@ API จะรันที่ `http://localhost:3001` และเปิดเอ
 
 | ตัวแปร | คำอธิบาย |
 | --- | --- |
-| `PORT` | port ของ API (ใน `.env.example` ตั้งไว้ 3001 ซึ่งตรงกับค่าที่หน้าเว็บใช้) |
+| `PORT` | port ของ API (ใน `.env.example` ตั้งไว้ 3001 ซึ่งตรงกับค่าที่หน้าเว็บใช้ ถ้าไม่ตั้งจะใช้ 3001 เหมือนกัน) |
 | `CORS_ORIGIN` | origin ที่อนุญาตให้เรียก API ใส่หลายค่าได้โดยคั่นด้วย `,` ถ้าไม่ใส่จะอนุญาตทุก origin |
 | `DATABASE_URL` | connection string ของ PostgreSQL (ค่าใน `.env.example` ตรงกับ `docker-compose.yml`) |
 | `JWT_ACCESS_SECRET` | secret สำหรับเซ็น access token |
@@ -63,9 +63,13 @@ API จะรันที่ `http://localhost:3001` และเปิดเอ
 | คำสั่ง | ใช้ทำอะไร |
 | --- | --- |
 | `npm run start:dev` | รันแบบ watch |
+| `npm run start:debug` | รันแบบ watch พร้อมเปิด debugger |
 | `npm run build` / `npm run start:prod` | build แล้วรันจาก `dist` |
 | `npm test` | unit test (Vitest) |
+| `npm run test:cov` | unit test พร้อมรายงาน coverage |
+| `npm run test:e2e` | e2e test ใน `test/` (ต้องเปิด database และมี `.env`) |
 | `npm run lint` | ตรวจโค้ดด้วย oxlint |
+| `npm run format` | จัดรูปแบบโค้ดด้วย Prettier |
 
 ## API
 
@@ -73,6 +77,7 @@ API จะรันที่ `http://localhost:3001` และเปิดเอ
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 | --- | --- | --- | --- |
+| GET | `/` | Public | เช็คว่า server ทำงาน (ไม่แสดงใน Swagger) |
 | POST | `/auth/register` | Public | สมัครสมาชิก ได้ token กลับมาเลย |
 | POST | `/auth/login` | Public | เข้าสู่ระบบ ได้ access token และ refresh token |
 | POST | `/auth/refresh` | Public | แลก refresh token เป็น token คู่ใหม่ |
@@ -83,7 +88,7 @@ API จะรันที่ `http://localhost:3001` และเปิดเอ
 | POST | `/bookings/quote` | Public | คำนวณราคาโดยไม่บันทึก |
 | POST | `/bookings` | ผู้ใช้ที่ login | จองรถ ได้สถานะ `pending` |
 | POST | `/bookings/with-registration` | Public | สมัครสมาชิกและจองในคำขอเดียว |
-| GET | `/me/bookings` | ผู้ใช้ที่ login | การจองของฉัน (แบ่งหน้า) |
+| GET | `/me/bookings` | ผู้ใช้ที่ login | การจองของฉัน กรองตามสถานะ และแบ่งหน้า |
 | GET | `/me/bookings/:id` | ผู้ใช้ที่ login | รายละเอียดการจองของฉัน |
 | PATCH | `/me/bookings/:id/cancel` | ผู้ใช้ที่ login | ยกเลิกการจองของฉัน (`pending` → `cancelled`) ใส่เหตุผลได้ |
 | GET | `/admin/bookings` | admin | รายการการจอง ค้นหา กรองตามสถานะ ประเทศ รถ ช่วงวันที่ และแบ่งหน้า |
@@ -94,7 +99,7 @@ API จะรันที่ `http://localhost:3001` และเปิดเอ
 | GET | `/admin/members/:id` | admin | รายละเอียดสมาชิกพร้อมประวัติการจอง |
 | POST | `/admin/members` | admin | สร้างบัญชีแอดมินใหม่ |
 | PATCH | `/admin/members/:id/status` | admin | ระงับหรือเปิดใช้งานสมาชิก (`active` / `inactive`) |
-| GET | `/admin/reports/summary` | admin | รายงานสรุปการจองและรายได้ตามช่วงวันที่ |
+| GET | `/admin/reports/summary` | admin | รายงานสรุปตามช่วงวันที่: จำนวนการจองแยกสถานะ รายได้ และรถยอดนิยม 5 อันดับ |
 
 รูปรถเปิดดูได้ที่ `/uploads/...` โดยไม่ต้อง login
 
@@ -111,9 +116,12 @@ src/
   members/     จัดการสมาชิกของ admin (ดู, สร้างแอดมิน, ระงับ)
   reports/     รายงานสรุปของ admin
   prisma/      PrismaService
+  generated/   Prisma Client ที่สร้างจาก `npx prisma generate` (ไม่เก็บใน git)
 prisma/
   schema.prisma, migrations/, seed.ts
 uploads/cars/  ไฟล์รูปรถ
+test/          e2e test
+doc/           เอกสาร API เพิ่มเติม
 ```
 
 แต่ละ module แบ่งเป็น controller (รับ request) → service (business logic และ query) → DTO (รูปแบบและกฎของข้อมูลเข้าออก)
@@ -163,6 +171,11 @@ uploads/cars/  ไฟล์รูปรถ
 - การจองของคนอื่นตอบ `404` เหมือนไม่มีอยู่
 - บันทึกผู้ยกเลิก เวลา และเหตุผล (`cancelled_by`, `cancelled_at`, `cancel_reason`)
 - การจองที่ `cancelled` ไม่ถือรถแล้ว ช่วงเวลานั้นจึงว่างให้คนอื่นจองได้ทันที
+
+### รายงานสรุป
+- นับการจองที่ **วันรับรถ** อยู่ในช่วง `from`–`to` โดยตีความวันที่เป็นเวลาไทย (`Asia/Bangkok`) และนับรวมทั้งวันแรกและวันสุดท้าย
+- จำนวนการจองแยกตามทุกสถานะ (`pending` / `approved` / `rejected` / `cancelled`)
+- รายได้และรถยอดนิยมนับเฉพาะการจองที่ `approved` รายได้แยกตามสกุลเงิน
 
 ### สมัครพร้อมจอง
 `/bookings/with-registration` สร้างบัญชีและการจองใน transaction เดียวกัน ถ้าการจองไม่สำเร็จ บัญชีจะไม่ถูกสร้าง
