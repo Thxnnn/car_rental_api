@@ -130,7 +130,6 @@ prisma/
   schema.prisma, migrations/, seed.ts
 uploads/cars/  ไฟล์รูปรถ (git เก็บแค่รูปตัวอย่างของ seed รูปที่อัปโหลดไม่ขึ้น git)
 test/          e2e test
-doc/           เอกสาร API เพิ่มเติม
 ```
 
 แต่ละ module แบ่งเป็น controller (รับ request) → service (business logic และ query) → DTO (รูปแบบและกฎของข้อมูลเข้าออก)

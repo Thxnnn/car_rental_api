@@ -67,3 +67,13 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 .agents/
 .windsurf/
 skills-lock.json
+AGENTS.md
+CLAUDE.md
+/doc
+
+# User uploads (keep only the sample images used by prisma/seed.ts)
+# uploads/*
+# !uploads/cars/
+# uploads/cars/*
+# !uploads/cars/yaris-ativ-1.jpg
+# !uploads/cars/fortuner-1.jpg
