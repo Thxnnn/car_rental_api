@@ -29,7 +29,7 @@ export class AdminReportsController {
   @Get('summary')
   @ApiOperation({
     summary:
-      'สรุปการจองตามวันรับรถ (from–to เวลาไทย นับรวมทั้งสองวัน) · รายได้นับเฉพาะ approved',
+      'สรุปการจองตามวันรับรถ · ไม่ส่ง from/to = ทั้งหมด · กรองได้ด้วย from–to (เวลาไทย นับรวมทั้งสองวัน ส่งฝั่งเดียวก็ได้) · รายได้นับเฉพาะ approved',
   })
   @ApiOkResponse({ type: ReportSummaryDto })
   @ApiBadRequestResponse({ description: 'from / to ไม่ใช่ YYYY-MM-DD หรือ from อยู่หลัง to' })

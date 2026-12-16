@@ -21,13 +21,13 @@ export class ReportsService {
 
   /**
    * สรุปการจองที่ "วันรับรถ" อยู่ในช่วง from–to (เวลาไทย · นับรวมทั้งสองวัน)
+   * ไม่ส่ง from / to = ไม่จำกัดฝั่งนั้น · ไม่ส่งทั้งคู่ = สรุปทั้งหมด
    * รายได้และรถยอดนิยมนับเฉพาะ approved · เงินแยกตามสกุล (รถแต่ละคันใช้สกุลต่างกันได้)
    */
   async summary(query: ReportSummaryQueryDto): Promise<ReportSummaryDto> {
     const { start, end } = toRange(query.from, query.to);
-    const inRange: Prisma.BookingWhereInput = {
-      pickupAt: { gte: start, lt: end },
-    };
+    const inRange: Prisma.BookingWhereInput =
+      start || end ? { pickupAt: { gte: start, lt: end } } : {};
     const approved = { ...inRange, status: BookingStatus.approved };
 
     const [statusRows, revenueRows, topRows] = await this.prisma.$transaction([
@@ -94,8 +94,8 @@ export class ReportsService {
     });
 
     return {
-      from: query.from,
-      to: query.to,
+      from: query.from ?? null,
+      to: query.to ?? null,
       timezone: REPORT_TIMEZONE,
       totalBookings,
       byStatus,
@@ -108,11 +108,19 @@ export class ReportsService {
 /**
  * 2026-12-01 ถึง 2026-12-31 (เวลาไทย)
  * → [2026-12-01T00:00+07:00, 2027-01-01T00:00+07:00)  (end ไม่นับรวม = ได้ทั้งวันที่ 31)
+ * ฝั่งที่ไม่ส่งมา → undefined (Prisma ข้ามเงื่อนไขนั้น)
  */
-export function toRange(from: string, to: string): { start: Date; end: Date } {
-  const start = new Date(`${from}T00:00:00${REPORT_OFFSET}`);
-  const end = new Date(new Date(`${to}T00:00:00${REPORT_OFFSET}`).getTime() + DAY_MS);
-  if (start >= end) throw new BadRequestException('from must not be after to');
+export function toRange(
+  from?: string,
+  to?: string,
+): { start?: Date; end?: Date } {
+  const start = from ? new Date(`${from}T00:00:00${REPORT_OFFSET}`) : undefined;
+  const end = to
+    ? new Date(new Date(`${to}T00:00:00${REPORT_OFFSET}`).getTime() + DAY_MS)
+    : undefined;
+  if (start && end && start >= end) {
+    throw new BadRequestException('from must not be after to');
+  }
   return { start, end };
 }
 

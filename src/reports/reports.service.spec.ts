@@ -6,17 +6,23 @@ import { ReportsService, toRange } from './reports.service.js';
 describe('toRange', () => {
   it('ตีความเป็นเวลาไทย · to นับรวมทั้งวัน', () => {
     const { start, end } = toRange('2026-12-01', '2026-12-31');
-    expect(start.toISOString()).toBe('2026-11-30T17:00:00.000Z'); // 1 ธ.ค. 00:00 ไทย
-    expect(end.toISOString()).toBe('2026-12-31T17:00:00.000Z'); // 1 ม.ค. 00:00 ไทย (ไม่นับรวม)
+    expect(start!.toISOString()).toBe('2026-11-30T17:00:00.000Z'); // 1 ธ.ค. 00:00 ไทย
+    expect(end!.toISOString()).toBe('2026-12-31T17:00:00.000Z'); // 1 ม.ค. 00:00 ไทย (ไม่นับรวม)
   });
 
   it('วันเดียวกันได้ (ทั้งวัน)', () => {
     const { start, end } = toRange('2026-12-15', '2026-12-15');
-    expect(end.getTime() - start.getTime()).toBe(24 * 60 * 60 * 1000);
+    expect(end!.getTime() - start!.getTime()).toBe(24 * 60 * 60 * 1000);
   });
 
   it('from หลัง to → 400', () => {
     expect(() => toRange('2026-12-31', '2026-12-01')).toThrow(BadRequestException);
+  });
+
+  it('ไม่ส่งฝั่งไหน ฝั่งนั้นเปิด', () => {
+    expect(toRange()).toEqual({ start: undefined, end: undefined });
+    expect(toRange('2026-12-01').end).toBeUndefined();
+    expect(toRange(undefined, '2026-12-31').start).toBeUndefined();
   });
 });
 
@@ -82,6 +88,22 @@ describe('ReportsService.summary', () => {
       { carId: 'car-b', brand: 'Honda', model: 'City', year: 2023, bookings: 2, revenue: [{ currency: 'THB', amount: 300_000 }] },
       { carId: 'car-a', brand: 'Toyota', model: 'Yaris', year: 2024, bookings: 1, revenue: [{ currency: 'THB', amount: 150_000 }] },
     ]);
+  });
+
+  it('ไม่ส่ง from / to → ไม่กรอง (ทั้งหมด) · from/to ใน response เป็น null', async () => {
+    prisma.booking.groupBy.mockResolvedValue([]);
+    const result = await service.summary({});
+    expect(prisma.booking.groupBy.mock.calls[0][0].where).toEqual({});
+    expect(prisma.booking.groupBy.mock.calls[1][0].where).toEqual({ status: 'approved' });
+    expect(result).toMatchObject({ from: null, to: null });
+  });
+
+  it('ส่งแค่ from → กรองเฉพาะวันเริ่ม', async () => {
+    prisma.booking.groupBy.mockResolvedValue([]);
+    await service.summary({ from: '2026-12-01' });
+    expect(prisma.booking.groupBy.mock.calls[0][0].where).toEqual({
+      pickupAt: { gte: new Date('2026-11-30T17:00:00Z'), lt: undefined },
+    });
   });
 
   it('ไม่มีการจองในช่วง → ศูนย์ทั้งหมด ไม่ query รถ', async () => {
