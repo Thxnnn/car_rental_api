@@ -3,10 +3,7 @@ import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 // PATCH /me/bookings/:id/cancel
 export class CancelBookingDto {
-  /**
-   * เหตุผลที่ยกเลิก (ไม่บังคับ · แอดมินเห็นข้อความนี้)
-   * @example เปลี่ยนแผนการเดินทาง
-   */
+  /** @example เปลี่ยนแผนการเดินทาง */
   @IsOptional()
   // ตัดช่องว่างหัวท้าย · ค่าว่าง = ไม่มีเหตุผล
   @Transform(({ value }: { value: unknown }) =>

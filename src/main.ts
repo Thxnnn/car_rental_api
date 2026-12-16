@@ -21,16 +21,18 @@ async function bootstrap() {
   // Swagger: หน้าเอกสาร http://localhost:<PORT>/docs · JSON ที่ /docs-json
   const config = new DocumentBuilder()
     .setTitle('Car Rental API')
-    .setDescription(
-      'เงินทุกช่องเป็นหน่วยย่อย (สตางค์/cent) · เวลาส่งเป็น ISO 8601 ที่มี offset · เวลาที่ตอบกลับเป็น UTC',
-    )
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, config), {
-    // จำ token ที่ใส่ในปุ่ม Authorize ไว้ แม้ refresh หน้า
-    swaggerOptions: { persistAuthorization: true },
-  });
+  SwaggerModule.setup(
+    'docs',
+    app,
+    () => SwaggerModule.createDocument(app, config),
+    {
+      // จำ token ที่ใส่ในปุ่ม Authorize ไว้ แม้ refresh หน้า
+      swaggerOptions: { persistAuthorization: true },
+    },
+  );
 
   await app.listen(process.env.PORT ?? 3001);
 }

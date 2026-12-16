@@ -1,4 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import {
@@ -30,8 +37,8 @@ export class AuthController {
   @Public()
   @Post('register')
   @ApiCreatedResponse({ type: AuthResponseDto })
-  @ApiBadRequestResponse({ description: 'body ผิด' })
-  @ApiConflictResponse({ description: 'email นี้สมัครแล้ว' })
+  @ApiBadRequestResponse()
+  @ApiConflictResponse()
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
     return this.auth.register(dto);
   }
@@ -41,8 +48,8 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthResponseDto })
-  @ApiUnauthorizedResponse({ description: 'email หรือรหัสผ่านไม่ถูกต้อง' })
-  @ApiForbiddenResponse({ description: 'บัญชีถูกระงับ (รหัสผ่านถูกแล้ว)' })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
   login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
     return this.auth.login(dto);
   }
@@ -51,7 +58,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: TokensDto })
-  @ApiUnauthorizedResponse({ description: 'refresh token ผิดหรือหมดอายุ หรือบัญชีถูกระงับ' })
+  @ApiUnauthorizedResponse()
   refresh(@Body() dto: RefreshDto): Promise<TokensDto> {
     return this.auth.refresh(dto.refreshToken);
   }
@@ -61,7 +68,7 @@ export class AuthController {
   @Get('me')
   @ApiBearerAuth()
   @ApiOkResponse({ type: AuthUserDto })
-  @ApiUnauthorizedResponse({ description: 'ไม่ได้ส่ง token หรือ token หมดอายุ' })
+  @ApiUnauthorizedResponse()
   me(@CurrentUser() user: AuthUser): AuthUserDto {
     return user;
   }

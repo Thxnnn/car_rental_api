@@ -19,7 +19,6 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
-  ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -40,15 +39,14 @@ import { MembersService } from './members.service.js';
 // แอดมินเท่านั้น: ไม่ login → 401 · login แล้วแต่ไม่ใช่ admin → 403
 @ApiTags('Admin: members')
 @ApiBearerAuth()
-@ApiUnauthorizedResponse({ description: 'ไม่ได้ส่ง token หรือ token หมดอายุ' })
-@ApiForbiddenResponse({ description: 'ไม่ใช่แอดมิน' })
+@ApiUnauthorizedResponse()
+@ApiForbiddenResponse()
 @Can(AdminPolicy, 'access')
 @Controller('admin/members')
 export class AdminMembersController {
   constructor(private readonly members: MembersService) {}
 
   @Get()
-  @ApiOperation({ summary: 'รายการสมาชิก (สมัครล่าสุดก่อน) · ค้นหาด้วย ?search=' })
   @ApiOkResponse({ type: MemberListResponseDto })
   findAll(@Query() query: ListMembersQueryDto): Promise<MemberListResponseDto> {
     return this.members.findAll(query);
@@ -56,9 +54,8 @@ export class AdminMembersController {
 
   // id ที่ไม่ใช่ uuid ตอบ 404 แบบเดียวกับหาไม่เจอ
   @Get(':id')
-  @ApiOperation({ summary: 'รายละเอียดสมาชิก + ประวัติการจอง' })
   @ApiOkResponse({ type: MemberDetailDto })
-  @ApiNotFoundResponse({ description: 'ไม่มีสมาชิกนี้' })
+  @ApiNotFoundResponse()
   findOne(
     @Param(
       'id',
@@ -72,25 +69,17 @@ export class AdminMembersController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'สร้างบัญชีแอดมินใหม่' })
   @ApiCreatedResponse({ type: MemberDto })
-  @ApiBadRequestResponse({ description: 'body ผิด' })
-  @ApiConflictResponse({ description: 'email นี้สมัครแล้ว' })
+  @ApiBadRequestResponse()
+  @ApiConflictResponse()
   createAdmin(@Body() dto: CreateAdminDto): Promise<MemberDto> {
     return this.members.createAdmin(dto);
   }
 
   @Patch(':id/status')
-  @ApiOperation({
-    summary: 'ระงับ / เปิดใช้งานสมาชิก',
-    description:
-      'ระงับแล้ว login ไม่ได้ และ token เดิมใช้ไม่ได้ทันที · ไม่ลบข้อมูล ประวัติการจองยังอยู่ · เปลี่ยนสถานะตัวเองไม่ได้',
-  })
   @ApiOkResponse({ type: MemberDto })
-  @ApiBadRequestResponse({
-    description: 'body ผิด หรือพยายามเปลี่ยนสถานะตัวเอง',
-  })
-  @ApiNotFoundResponse({ description: 'ไม่มีสมาชิกนี้' })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse()
   updateStatus(
     @CurrentUser() admin: AuthUser,
     @Param(

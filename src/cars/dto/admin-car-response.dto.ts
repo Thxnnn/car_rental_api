@@ -12,18 +12,13 @@ import {
 export class AdminCarListItemDto extends CarListItemDto {
   @ApiProperty({ enum: CarStatus, enumName: 'CarStatus' })
   status: CarStatus;
-  /**
-   * จำนวนการจองทุกสถานะ · > 0 แปลว่าลบไม่ได้ (DELETE จะปิดให้เช่าแทน)
-   * @example 3
-   */
+  /** @example 3 */
   bookingCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export class AdminCarListResponseDto
-  implements PaginatedDto<AdminCarListItemDto>
-{
+export class AdminCarListResponseDto implements PaginatedDto<AdminCarListItemDto> {
   data: AdminCarListItemDto[];
   meta: PageMetaDto;
 }
@@ -31,10 +26,7 @@ export class AdminCarListResponseDto
 export class AdminCarDetailDto extends CarDetailDto {
   @ApiProperty({ enum: CarStatus, enumName: 'CarStatus' })
   status: CarStatus;
-  /**
-   * id ประเทศที่ขับไปได้ (ไว้ตั้งค่าเริ่มต้นของช่องเลือกประเทศ) เรียงตาม id
-   * @example [1, 2]
-   */
+  /** @example [1, 2] */
   countryIds: number[];
   /** @example 3 */
   bookingCount: number;
@@ -44,9 +36,6 @@ export class AdminCarDetailDto extends CarDetailDto {
 
 export class DeleteCarResultDto {
   id: string;
-  /**
-   * deleted = ลบแล้ว (รวมรูป option ประเทศ) · deactivated = มีการจองอยู่ จึงตั้งเป็น inactive แทน
-   */
   @ApiProperty({ enum: ['deleted', 'deactivated'] })
   result: 'deleted' | 'deactivated';
 }

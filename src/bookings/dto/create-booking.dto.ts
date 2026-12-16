@@ -10,12 +10,8 @@ import {
 import { RegisterDto } from '../../auth/dto/auth.dto.js';
 import { QuoteBookingDto } from './quote-booking.dto.js';
 
-/** POST /bookings · ราคาไม่รับจาก FE (server คำนวณใหม่เสมอ) */
 export class CreateBookingDto extends QuoteBookingDto {
-  /**
-   * ประเทศปลายทาง ISO 3166-1 alpha-2 · ต้องเป็นประเทศที่รถคันนี้ขับไปได้ (ดู countries ของรถ)
-   * @example TH
-   */
+  /** @example TH */
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
   )
@@ -24,10 +20,7 @@ export class CreateBookingDto extends QuoteBookingDto {
   })
   destinationCountry: string;
 
-  /**
-   * หมายเหตุถึงแอดมิน (ไม่บังคับ) · ช่องว่างล้วนถือว่าไม่ได้ส่ง
-   * @example ขอเบาะเด็ก
-   */
+  /** @example ขอเบาะเด็ก */
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim() || undefined : value,
@@ -37,9 +30,7 @@ export class CreateBookingDto extends QuoteBookingDto {
   customerNote?: string;
 }
 
-/** POST /bookings/with-registration · ข้อมูลจอง + ข้อมูลสมัครใน account */
 export class CreateBookingWithRegistrationDto extends CreateBookingDto {
-  /** ข้อมูลสมัครสมาชิก (กฎเดียวกับ POST /auth/register) */
   @IsDefined()
   @ValidateNested()
   @Type(() => RegisterDto)

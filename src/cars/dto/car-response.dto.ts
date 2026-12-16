@@ -18,35 +18,20 @@ export class CarListItemDto {
   transmission: Transmission;
   @ApiProperty({ enum: FuelType, enumName: 'FuelType' })
   fuelType: FuelType;
-  /**
-   * ค่าเช่ารายชั่วโมง หน่วยย่อย (สตางค์/cent) · 15000 = 150.00 บาท
-   * @example 15000
-   */
+  /** @example 15000 */
   hourlyRate: number;
-  /**
-   * ค่าเช่ารายวัน หน่วยย่อย
-   * @example 120000
-   */
+  /** @example 120000 */
   dailyRate: number;
   /**
    * ISO 4217
    * @example THB
    */
   currency: string;
-  /**
-   * IANA timezone ของรถ · ใช้แสดงเวลาและคิดราคา
-   * @example Asia/Bangkok
-   */
+  /** @example Asia/Bangkok */
   timezone: string;
-  /**
-   * path รูปปก · null ถ้ายังไม่มีรูป
-   * @example /uploads/cars/yaris.jpg
-   */
+  /** @example /uploads/cars/yaris.jpg */
   coverImage: string | null;
-  /**
-   * รหัสประเทศที่รถคันนี้ขับไปได้
-   * @example ["LA","MY","TH"]
-   */
+  /** @example ["LA","MY","TH"] */
   countries: string[];
 }
 
@@ -78,14 +63,10 @@ export class PageMetaDto {
   page: number;
   /** @example 20 */
   limit: number;
-  /**
-   * จำนวนทั้งหมด (ทุกหน้า)
-   * @example 2
-   */
+  /** @example 2 */
   total: number;
 }
 
-/** รูปแบบรายการแบบแบ่งหน้า (ใช้เป็น type ใน service) */
 export interface PaginatedDto<T> {
   data: T[];
   meta: PageMetaDto;

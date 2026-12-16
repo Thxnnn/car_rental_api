@@ -11,7 +11,6 @@ import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
-  ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import { CarsService } from './cars.service.js';
@@ -25,18 +24,16 @@ export class CarsController {
   constructor(private readonly cars: CarsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'รายการรถที่เปิดให้เช่า + filter / sort / แบ่งหน้า' })
   @ApiOkResponse({ type: CarListResponseDto })
-  @ApiBadRequestResponse({ description: 'query ผิด เช่น country ไม่ใช่ 2 ตัวอักษร' })
+  @ApiBadRequestResponse()
   findAll(@Query() query: ListCarsQueryDto): Promise<CarListResponseDto> {
     return this.cars.findAll(query);
   }
 
   // id ที่ไม่ใช่ uuid ตอบ 404 แบบเดียวกับหารถไม่เจอ
   @Get(':id')
-  @ApiOperation({ summary: 'รายละเอียดรถ (option, รูป, เรท, ประเทศ)' })
   @ApiOkResponse({ type: CarDetailDto })
-  @ApiNotFoundResponse({ description: 'ไม่มีรถคันนี้ หรือรถปิดให้เช่า' })
+  @ApiNotFoundResponse()
   findOne(
     @Param(
       'id',

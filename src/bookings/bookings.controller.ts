@@ -8,7 +8,6 @@ import {
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
-  ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -33,10 +32,9 @@ export class BookingsController {
   @Public()
   @Post('quote')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'คำนวณราคา preview (ไม่บันทึก)' })
   @ApiOkResponse({ type: QuoteResponseDto })
-  @ApiBadRequestResponse({ description: 'body ผิด หรือเวลาผิดกฎ (ไม่มี offset, ไม่ใช่ทีละ 30 นาที, ต่ำกว่า 1 ชม.)' })
-  @ApiNotFoundResponse({ description: 'ไม่มีรถคันนี้ หรือรถปิดให้เช่า' })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse()
   quote(@Body() dto: QuoteBookingDto): Promise<QuoteResponseDto> {
     return this.bookings.quote(dto);
   }
@@ -45,12 +43,11 @@ export class BookingsController {
   @Can.Anyone()
   @Post()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'จองรถ (ต้อง login) → status pending' })
   @ApiCreatedResponse({ type: BookingResponseDto })
-  @ApiBadRequestResponse({ description: 'body ผิด · เวลาผิดกฎ · รับรถย้อนหลัง · รถไปประเทศนี้ไม่ได้' })
-  @ApiUnauthorizedResponse({ description: 'ไม่ได้ส่ง token หรือ token หมดอายุ' })
-  @ApiNotFoundResponse({ description: 'ไม่มีรถคันนี้ หรือรถปิดให้เช่า' })
-  @ApiConflictResponse({ description: 'รถถูกจองช่วงเวลานี้แล้ว' })
+  @ApiBadRequestResponse()
+  @ApiUnauthorizedResponse()
+  @ApiNotFoundResponse()
+  @ApiConflictResponse()
   create(
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateBookingDto,
@@ -61,14 +58,10 @@ export class BookingsController {
   // flow 2: guest สมัคร + จองในครั้งเดียว → ได้ token กลับไปด้วย
   @Public()
   @Post('with-registration')
-  @ApiOperation({
-    summary: 'สมัครสมาชิก + จองในครั้งเดียว',
-    description: 'ถ้าจองไม่สำเร็จ บัญชีจะไม่ถูกสร้าง · สำเร็จแล้วได้ token กลับไป (login ให้เลย)',
-  })
   @ApiCreatedResponse({ type: BookingWithRegistrationResponseDto })
-  @ApiBadRequestResponse({ description: 'body ผิด (รวมถึง account.*) · เวลาผิดกฎ · รับรถย้อนหลัง · รถไปประเทศนี้ไม่ได้' })
-  @ApiNotFoundResponse({ description: 'ไม่มีรถคันนี้ หรือรถปิดให้เช่า' })
-  @ApiConflictResponse({ description: 'email นี้สมัครแล้ว หรือรถถูกจองช่วงเวลานี้แล้ว' })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse()
+  @ApiConflictResponse()
   createWithRegistration(
     @Body() dto: CreateBookingWithRegistrationDto,
   ): Promise<BookingWithRegistrationResponseDto> {

@@ -43,7 +43,9 @@ export class RegisterDto {
   @IsOptional()
   @Transform(trim)
   @IsString()
-  @Matches(/^\+?[0-9\s-]{6,20}$/, { message: 'phone must be a valid phone number' })
+  @Matches(/^\+?[0-9\s-]{6,20}$/, {
+    message: 'phone must be a valid phone number',
+  })
   phone?: string;
 }
 
@@ -65,7 +67,6 @@ export class RefreshDto {
   refreshToken: string;
 }
 
-/** ข้อมูลผู้ใช้ที่ส่งออก (ไม่มี passwordHash) */
 export class AuthUserDto implements AuthUser {
   id: string;
   /** @example oil@example.com */
@@ -78,7 +79,6 @@ export class AuthUserDto implements AuthUser {
   role: UserRole;
 }
 
-/** token ที่ออกให้ (ใช้เป็น type ภายในแอป) */
 export interface Tokens {
   accessToken: string;
   expiresIn: number;
@@ -86,14 +86,9 @@ export interface Tokens {
 }
 
 export class TokensDto implements Tokens {
-  /** ใส่ใน header `Authorization: Bearer <accessToken>` */
   accessToken: string;
-  /**
-   * วินาทีจนกว่า access token หมดอายุ
-   * @example 900
-   */
+  /** @example 900 */
   expiresIn: number;
-  /** ใช้กับ POST /auth/refresh (อายุ 7 วัน) */
   refreshToken: string;
 }
 

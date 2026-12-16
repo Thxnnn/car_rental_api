@@ -1,14 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 
 // GET /admin/members?search=&role=&status=&page=&limit=
 export class ListMembersQueryDto {
-  /**
-   * ค้นหาจาก email / ชื่อ / เบอร์โทร (ไม่สนตัวพิมพ์เล็กใหญ่) · หลายคำ = ทุกคำต้องเจอ
-   * @example somchai
-   */
+  /** @example somchai */
   @IsOptional()
   // ตัดช่องว่างหัวท้าย + ยุบช่องว่างซ้ำ · ค่าว่าง = ไม่ค้นหา
   @Transform(({ value }: { value: unknown }) =>

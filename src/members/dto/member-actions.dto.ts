@@ -10,7 +10,6 @@ export class CreateAdminDto extends RegisterDto {}
 
 // PATCH /admin/members/:id/status
 export class UpdateMemberStatusDto {
-  /** inactive = ระงับ · active = เปิดใช้งานอีกครั้ง */
   @ApiProperty({
     enum: UserStatus,
     enumName: 'UserStatus',

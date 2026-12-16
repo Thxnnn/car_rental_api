@@ -33,11 +33,9 @@ export const MAX_RATE = 100_000_000;
 export const MAX_OPTIONS = 30;
 export const MAX_COUNTRIES = 50;
 
-/** ตัดช่องว่างหัวท้าย */
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-/** ตัดช่องว่างหัวท้าย · ค่าว่างนับเป็น null (ใช้ล้างคำอธิบาย) */
 const trimToNull = ({ value }: { value: unknown }) => {
   if (typeof value !== 'string') return value;
   return value.trim() || null;
@@ -91,52 +89,36 @@ export class CreateCarDto {
   @IsIn(Object.values(FuelType))
   fuelType: FuelType;
 
-  /**
-   * ค่าเช่ารายชั่วโมง หน่วยย่อย (สตางค์/cent) · 10000 = 100.00 บาท
-   * @example 10000
-   */
+  /** @example 10000 */
   @IsInt()
   @Min(1)
   @Max(MAX_RATE)
   hourlyRate: number;
 
-  /**
-   * ค่าเช่ารายวัน หน่วยย่อย
-   * @example 150000
-   */
+  /** @example 150000 */
   @IsInt()
   @Min(1)
   @Max(MAX_RATE)
   dailyRate: number;
 
-  /**
-   * ISO 4217 (รับตัวเล็กได้ แปลงเป็นตัวใหญ่ให้)
-   * @example THB
-   */
+  /** @example THB */
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
   )
   @IsISO4217CurrencyCode()
   currency: string;
 
-  /**
-   * IANA timezone · ใช้คิดราคาและกฎเวลาของการจองรถคันนี้
-   * @example Asia/Bangkok
-   */
+  /** @example Asia/Bangkok */
   @Transform(trim)
   @IsTimeZone()
   timezone: string;
 
-  /** ไม่ใส่ตอนสร้าง = available */
   @ApiPropertyOptional({ enum: CarStatus, enumName: 'CarStatus' })
   @IsOptional()
   @IsIn(Object.values(CarStatus))
   status?: CarStatus;
 
-  /**
-   * ไม่บังคับ · ค่าว่างหรือ null = ไม่มีคำอธิบาย
-   * @example รถใหม่ ประหยัดน้ำมัน
-   */
+  /** @example รถใหม่ ประหยัดน้ำมัน */
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @Transform(trimToNull)
@@ -152,10 +134,7 @@ export class CreateCarDto {
   @MaxLength(2000)
   descriptionEn?: string | null;
 
-  /**
-   * id ประเทศที่ขับไปได้ (จาก GET /countries) · ไม่ใส่ = ยังไม่มี
-   * @example [1, 2]
-   */
+  /** @example [1, 2] */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAX_COUNTRIES)
@@ -163,7 +142,6 @@ export class CreateCarDto {
   @IsInt({ each: true })
   countryIds?: number[];
 
-  /** option ของรถ · ไม่ใส่ = ยังไม่มี */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAX_OPTIONS)
@@ -180,10 +158,7 @@ export class UpdateCarDto extends PartialType(
 
 // PUT /admin/cars/:id/countries
 export class SetCarCountriesDto {
-  /**
-   * ตั้งใหม่ทั้งชุด · [] = ล้างทั้งหมด
-   * @example [1, 2]
-   */
+  /** @example [1, 2] */
   @IsArray()
   @ArrayMaxSize(MAX_COUNTRIES)
   @ArrayUnique()
@@ -193,7 +168,6 @@ export class SetCarCountriesDto {
 
 // PUT /admin/cars/:id/options
 export class SetCarOptionsDto {
-  /** ตั้งใหม่ทั้งชุด · [] = ล้างทั้งหมด */
   @IsArray()
   @ArrayMaxSize(MAX_OPTIONS)
   @ValidateNested({ each: true })
@@ -203,7 +177,6 @@ export class SetCarOptionsDto {
 
 // GET /admin/cars?search=&status=&page=&limit=
 export class ListAdminCarsQueryDto {
-  /** ค้นหาจากยี่ห้อ / รุ่น / ปี · หลายคำ = ทุกคำต้องเจอ */
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string'
@@ -214,7 +187,6 @@ export class ListAdminCarsQueryDto {
   @MaxLength(100)
   search?: string;
 
-  /** ไม่ใส่ = ทุกสถานะ */
   @ApiPropertyOptional({ enum: CarStatus, enumName: 'CarStatus' })
   @IsOptional()
   @IsIn(Object.values(CarStatus))

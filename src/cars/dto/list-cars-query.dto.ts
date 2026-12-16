@@ -18,7 +18,6 @@ export type CarSortField = (typeof CAR_SORT_FIELDS)[number];
 
 // query string มาเป็น string ทั้งหมด → @Type(() => Number) แปลงเป็นตัวเลขก่อน validate
 export class ListCarsQueryDto {
-  /** ค้นหาจากยี่ห้อ / รุ่น / ปี (ไม่สนตัวพิมพ์เล็กใหญ่) · หลายคำ = ทุกคำต้องเจอ เช่น "toyo yaris 2024" · ปีต้องพิมพ์ครบ 4 หลัก */
   @IsOptional()
   // ตัดช่องว่างหัวท้าย + ยุบช่องว่างซ้ำเหลือช่องเดียว · ค่าว่าง = ไม่ค้นหา
   @Transform(({ value }) =>
@@ -30,7 +29,6 @@ export class ListCarsQueryDto {
   @MaxLength(100)
   search?: string;
 
-  /** ISO 3166-1 alpha-2 เช่น TH (รับตัวเล็กได้ แปลงเป็นตัวใหญ่ให้) */
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toUpperCase() : value,
@@ -38,21 +36,18 @@ export class ListCarsQueryDto {
   @Matches(/^[A-Z]{2}$/, { message: 'country must be a 2-letter ISO code' })
   country?: string;
 
-  /** ราคารายวันขั้นต่ำ (หน่วยย่อย) */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   minPrice?: number;
 
-  /** ราคารายวันสูงสุด (หน่วยย่อย) */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   maxPrice?: number;
 
-  /** จำนวนที่นั่งขั้นต่ำ */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
